@@ -1,0 +1,13 @@
+# Local settings and build output
+HoverTranslate.ini
+dist/
+*.zip
+*.pdb
+*.log
+*.old
+.github_token
+update.local.json
+
+# OS files
+Thumbs.db
+desktop.ini
