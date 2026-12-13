@@ -25,7 +25,7 @@ if ($fileVersion -ne $Version) {
 }
 
 $sourcePath = Join-Path $Root "HoverTranslate.cs"
-$source = Get-Content $sourcePath -Raw
+$source = [System.IO.File]::ReadAllText($sourcePath, [System.Text.Encoding]::UTF8)
 if ($source -notmatch 'CurrentVersion\s*=\s*"([^"]+)"') {
     throw "Could not find UpdateConfig.CurrentVersion in HoverTranslate.cs"
 }
@@ -35,7 +35,7 @@ if ($sourceVersion -ne $Version) {
 }
 
 if (-not $Notes) {
-    $changelog = Get-Content (Join-Path $Root "CHANGELOG.md") -Raw
+    $changelog = [System.IO.File]::ReadAllText((Join-Path $Root "CHANGELOG.md"), [System.Text.Encoding]::UTF8)
     $pattern = '(?ms)^##\s*\[' + [regex]::Escape($Version) + '\][^\r\n]*\r?\n(.*?)(?=^##\s*\[|\z)'
     $m = [regex]::Match($changelog, $pattern)
     if ($m.Success) {

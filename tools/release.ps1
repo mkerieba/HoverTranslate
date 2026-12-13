@@ -55,7 +55,7 @@ $utf8Bom = New-Object System.Text.UTF8Encoding($true)
 
 [System.IO.File]::WriteAllText($versionPath, "$new`r`n", $utf8NoBom)
 
-$src = Get-Content $sourcePath -Raw
+$src = [System.IO.File]::ReadAllText($sourcePath, [System.Text.Encoding]::UTF8)
 $src = [regex]::Replace($src, 'CurrentVersion\s*=\s*"[^"]+"', 'CurrentVersion = "' + $new + '"')
 $src = [regex]::Replace($src, 'AssemblyVersion\("[^"]+"\)', 'AssemblyVersion("' + $new + '.0")')
 $src = [regex]::Replace($src, 'AssemblyFileVersion\("[^"]+"\)', 'AssemblyFileVersion("' + $new + '.0")')
@@ -63,7 +63,7 @@ $src = [regex]::Replace($src, 'AssemblyInformationalVersion\("[^"]+"\)', 'Assemb
 [System.IO.File]::WriteAllText($sourcePath, $src, $utf8Bom)
 
 # --- changelog ---
-$cl = Get-Content $changelogPath -Raw
+$cl = [System.IO.File]::ReadAllText($changelogPath, [System.Text.Encoding]::UTF8)
 $date = (Get-Date).ToString("yyyy-MM-dd")
 $bulletLines = @()
 foreach ($line in ($Notes -split "`r?`n")) {
@@ -141,7 +141,7 @@ if ($Push) {
     $uploadUrl = $release.upload_url -replace '\{.*\}', ''
     foreach ($asset in @($zip, $manifest)) {
         $name = [System.IO.Path]::GetFileName($asset)
-        $url = "$uploadUrl?name=$([uri]::EscapeDataString($name))"
+        $url = "${uploadUrl}?name=$([uri]::EscapeDataString($name))"
         Write-Host "Uploading $name..." -ForegroundColor Yellow
         Invoke-RestMethod -Uri $url -Method Post -Headers $headers -InFile $asset -ContentType "application/octet-stream" | Out-Null
     }
