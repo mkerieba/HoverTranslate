@@ -1,9 +1,26 @@
-# HoverTranslate — الترجمة الفورية بالتمرير (محمول، لا تثبيت)
+# HoverTranslate — الترجمة الفورية بالتمرير (Windows 10/11)
 
 أداة حديثة تترجم أي كلمة إنجليزية إلى العربية بمجرد تمرير مؤشر الماوس فوقها،
-تعمل على ويندوز 11 مباشرة من مجلد محمول — **بدون أي عملية تثبيت**.
+تعمل على ويندوز 10/11، وتتوفر بنسختين:
 
-## التشغيل
+- **نسخة تثبيت (Setup)** — مثبّت Windows قياسي مع اختصارات وإزالة تثبيت.
+- **نسخة محمولة (Portable ZIP)** — تعمل مباشرة من المجلد بدون تثبيت.
+
+## التثبيت على Windows (موصى به)
+1. نزّل أحدث مثبّت من صفحة الإصدارات:
+   **https://github.com/mkerieba/HoverTranslate/releases/latest**
+   (الملف: `HoverTranslate-Setup-X.Y.Z.exe`)
+2. شغّل الملف واتبع خطوات المثبّت.
+
+مزايا نسخة التثبيت:
+- تُثبّت **لكل مستخدم** في `%LOCALAPPDATA%\Programs\HoverTranslate`
+  **بدون صلاحيات مدير**.
+- تنشئ اختصارًا في **قائمة ابدأ**، واختصارًا اختياريًا على **سطح المكتب**.
+- خيار **التشغيل مع بداية ويندوز** أثناء التثبيت (ويمكن تغييره لاحقًا من قائمة الأيقونة).
+- تتضمن **برنامج إزالة تثبيت** يظهر في «التطبيقات المثبتة» وفي مجلد قائمة ابدأ.
+- التحديثات التلقائية تعمل داخل مجلد التثبيت لأنه قابل للكتابة للمستخدم.
+
+## التشغيل المحمول (بدون تثبيت)
 انسخ مجلد `HoverTranslate` بالكامل إلى أي مكان وشغّل `HoverTranslate.exe`
 بنقرة مزدوجة. لا حاجة لأي تثبيت.
 
@@ -81,10 +98,18 @@
 | `VERSION` | الإصدار الحالي (SemVer) |
 | `CHANGELOG.md` | سجل التغييرات لكل إصدار |
 | `LICENSE` | ترخيص الكود (MIT) وبيانات القواميس |
+| `installer/HoverTranslate.iss` | سكربت مثبّت Windows (Inno Setup 6) |
 | `docs/RELEASE.md` | معيار الإصدارات خطوة بخطوة |
-| `tools/build-release.ps1` | بناء حزمة الإصدار وملف `update.json` |
+| `tools/build-release.ps1` | بناء حزمة ZIP والمثبّت وملف `update.json` |
 | `tools/release.ps1` | رفع الإصدار ووسمه ونشره على GitHub |
 | `.github/workflows/release.yml` | نشر تلقائي عند دفع وسم `vX.Y.Z` |
+
+### أصول كل إصدار على GitHub
+| الأصل | الوصف |
+|---|---|
+| `HoverTranslate-vX.Y.Z.zip` | النسخة المحمولة |
+| `HoverTranslate-Setup-X.Y.Z.exe` | مثبّت Windows |
+| `update.json` | ملف التحديث مع SHA-256 |
 
 ## الإصدارات (للمطورين)
 المعيار الكامل في `docs/RELEASE.md`. باختصار:
@@ -97,22 +122,36 @@
    يقوم السكربت تلقائيًا بـ:
    - رفع رقم الإصدار في `VERSION` والكود وسمات التجميع.
    - تحديث `CHANGELOG.md`.
-   - بناء `HoverTranslate-vX.Y.Z.zip` و`update.json`.
+   - بناء `HoverTranslate-vX.Y.Z.zip` و`HoverTranslate-Setup-X.Y.Z.exe` و`update.json`.
    - عمل commit و tag `vX.Y.Z` ودفعهما.
-   - إنشاء GitHub Release ورفع الملفين.
+   - إنشاء GitHub Release ورفع الملفات الثلاثة.
 3. بديل يدوي:
    ```powershell
-   .\tools\build-release.ps1 -Version 1.0.1 -Notes "..."
+   .\tools\build-release.ps1 -Version 1.1.0 -Notes "..."
    git add -A
-   git commit -m "Release v1.0.1"
-   git tag v1.0.1
+   git commit -m "Release v1.1.0"
+   git tag v1.1.0
    git push origin main --tags
    ```
    عند دفع الوسم يعمل `.github/workflows/release.yml` تلقائيًا.
 
+### بناء المثبّت
+- يتطلب **Inno Setup 6** (يوجد `ISCC.exe` عادة في
+  `C:\Program Files (x86)\Inno Setup 6`).
+- `tools/build-release.ps1` يبني المثبّت تلقائيًا إذا وجد `ISCC.exe`.
+- بناء يدوي:
+  ```powershell
+  & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
+      /DAppVersion=1.1.0 installer\HoverTranslate.iss
+  ```
+- المثبّت يُثبّت **لكل مستخدم** في
+  `%LOCALAPPDATA%\Programs\HoverTranslate` (بدون UAC)، لذلك يستطيع
+  التحديث الذاتي استبدال الملفات دون صلاحيات مدير.
+
 **قاعدة ثابتة:** لا تُنشر نسخة إلا إذا كان الوسم `vX.Y.Z` مطابقًا لـ `VERSION`
-و`UpdateConfig.CurrentVersion`، وكانت الأصول تتضمن `HoverTranslate-vX.Y.Z.zip`
-و`update.json` مع بصمة SHA-256.
+و`UpdateConfig.CurrentVersion`، وكانت الأصول تتضمن:
+`HoverTranslate-vX.Y.Z.zip` + `HoverTranslate-Setup-X.Y.Z.exe` + `update.json`
+مع بصمة SHA-256.
 
 ## المصادر والترخيص
 القاموس العلمي (`enar_sci.txt`) مبني على بيانات مشروع

@@ -24,6 +24,7 @@ Every GitHub release must contain exactly these assets:
 | Asset | Description |
 |---|---|
 | `HoverTranslate-vX.Y.Z.zip` | Portable app folder (exe, dictionaries, icon, docs) |
+| `HoverTranslate-Setup-X.Y.Z.exe` | Windows installer (Inno Setup 6, per-user) |
 | `update.json` | Machine-readable update manifest used by the app |
 
 Release title: `HoverTranslate vX.Y.Z`
@@ -41,9 +42,15 @@ see it at `releases/latest`.
   "asset": "HoverTranslate-v1.0.1.zip",
   "url": "https://github.com/mkerieba/HoverTranslate/releases/download/v1.0.1/HoverTranslate-v1.0.1.zip",
   "sha256": "lowercase-hex-sha256-of-the-zip",
-  "size": 1234567
+  "size": 1234567,
+  "installer": "HoverTranslate-Setup-1.0.1.exe",
+  "installer_url": "https://github.com/mkerieba/HoverTranslate/releases/download/v1.0.1/HoverTranslate-Setup-1.0.1.exe",
+  "installer_sha256": "lowercase-hex-sha256-of-the-installer",
+  "installer_size": 3456789
 }
 ```
+The in-app updater uses the ZIP fields. The `installer*` fields are for the
+release page and for users who want to install the app fresh.
 
 The app reads:
 `https://github.com/mkerieba/HoverTranslate/releases/latest/download/update.json`
@@ -62,8 +69,9 @@ For local testing you can override the URL with the environment variable
    .\tools\release.ps1 -Bump patch -Notes "إصلاح ..." -Push
    ```
    The script bumps the version, updates all version fields and the changelog,
-   builds the portable ZIP and `update.json`, commits, tags, pushes, and creates
-   the GitHub release with both assets.
+   builds the portable ZIP, the Windows installer, and `update.json`, commits,
+   tags, pushes, and creates the GitHub release with all three assets.
+   It requires Inno Setup 6 (`ISCC.exe`); CI installs it automatically.
 4. Wait for the GitHub Actions workflow (`.github/workflows/release.yml`) or the
    script to finish, then verify the release page contains the two assets.
 
@@ -71,6 +79,8 @@ For local testing you can override the URL with the environment variable
 
 1. Bump the version (or set `-Version`).
 2. Run `.\tools\build-release.ps1 -Version 1.0.1 -Notes "..."`.
+   The script also compiles `HoverTranslate-Setup-1.0.1.exe` when Inno Setup 6
+   is installed.
 3. Commit and tag:
    ```powershell
    git add -A
@@ -78,8 +88,8 @@ For local testing you can override the URL with the environment variable
    git tag v1.0.1
    git push origin main --tags
    ```
-4. The tag triggers the release workflow. It builds the same assets and creates
-   the release.
+4. The tag triggers the release workflow. It installs Inno Setup, builds the
+   same three assets, and creates the release.
 
 ## 5. What the app does
 
@@ -91,6 +101,10 @@ For local testing you can override the URL with the environment variable
   in place (the running exe is renamed to `.old`), restarts the app, and cleans
   the `.old` file on the next launch.
 - The user's `HoverTranslate.ini` settings are never overwritten.
+- The **installer** is for a fresh installation or a manual reinstall. Once the
+  app is installed, the in-app updater uses the portable ZIP, so updates work
+  without administrator rights because the installer targets
+  `%LOCALAPPDATA%\Programs\HoverTranslate`.
 
 ## 6. Security rules
 
@@ -98,4 +112,7 @@ For local testing you can override the URL with the environment variable
 - Always include `sha256` in `update.json`; the app refuses a mismatch.
 - Never commit tokens or private keys. Use `GITHUB_TOKEN` in CI or a local
   environment variable (`GITHUB_TOKEN`) for manual publishing.
-- Do not mark a release as latest until its ZIP has been tested.
+- The installer is unsigned unless you add a code-signing certificate. Windows
+  SmartScreen may warn on first run; sign `HoverTranslate-Setup-*.exe` before
+  broad distribution if possible.
+- Do not mark a release as latest until all three assets have been tested.

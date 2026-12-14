@@ -15,6 +15,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
       - name: Build portable package and update manifest
         shell: pwsh
         run: |
@@ -29,12 +33,15 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $zip = Get-ChildItem dist/HoverTranslate-*.zip | Select-Object -First 1
+          $installer = Get-ChildItem dist/HoverTranslate-Setup-*.exe | Select-Object -First 1
           $manifest = "dist/update.json"
           $notes = "dist/release-notes.md"
+          if (-not $installer) { throw "The Windows installer was not built." }
+          $assets = @($zip.FullName, $installer.FullName, $manifest)
 
           gh release view $tag --json tagName 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --title "HoverTranslate $tag" --notes-file $notes $zip.FullName $manifest
+            gh release create $tag --title "HoverTranslate $tag" --notes-file $notes @assets
           } else {
-            gh release upload $tag $zip.FullName $manifest --clobber
+            gh release upload $tag @assets --clobber
           }

@@ -81,6 +81,7 @@ if ($idx -ge 0) { $cl = $cl.Insert($idx, $entry) } else { $cl += "`r`n$entry" }
 if ($LASTEXITCODE -ne 0) { throw "build-release.ps1 failed." }
 
 $zip = Join-Path $Root "dist\HoverTranslate-$new.zip"
+$installer = Join-Path $Root "dist\HoverTranslate-Setup-$new.exe"
 $manifest = Join-Path $Root "dist\update.json"
 
 # --- git commit + tag ---
@@ -112,6 +113,7 @@ if ($Push) {
         Write-Warning "GITHUB_TOKEN is not set. Code and tag were pushed, but the release assets were not uploaded."
         Write-Host "Use the GitHub Actions workflow or set GITHUB_TOKEN and upload:"
         Write-Host "  $zip"
+        if (Test-Path $installer) { Write-Host "  $installer" }
         Write-Host "  $manifest"
         return
     }
@@ -139,7 +141,10 @@ if ($Push) {
     }
 
     $uploadUrl = $release.upload_url -replace '\{.*\}', ''
-    foreach ($asset in @($zip, $manifest)) {
+    $assetsToUpload = @($zip)
+    if (Test-Path $installer) { $assetsToUpload += $installer }
+    $assetsToUpload += $manifest
+    foreach ($asset in $assetsToUpload) {
         $name = [System.IO.Path]::GetFileName($asset)
         $url = "${uploadUrl}?name=$([uri]::EscapeDataString($name))"
         Write-Host "Uploading $name..." -ForegroundColor Yellow
@@ -151,4 +156,5 @@ if ($Push) {
 Write-Host ""
 Write-Host "Done." -ForegroundColor Green
 Write-Host "ZIP      : $zip"
+if (Test-Path $installer) { Write-Host "SETUP    : $installer" }
 Write-Host "Manifest : $manifest"

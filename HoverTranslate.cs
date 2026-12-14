@@ -20,9 +20,9 @@ using System.Security.Cryptography;
 using System.IO.Compression;
 using System.Threading;
 
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 
 namespace HoverTranslate
 {
@@ -741,7 +741,7 @@ namespace HoverTranslate
     {
         public const string Owner = "mkerieba";
         public const string Repo = "HoverTranslate";
-        public const string CurrentVersion = "1.0.0";
+        public const string CurrentVersion = "1.1.0";
 
         public static string ReleasePageUrl
         {

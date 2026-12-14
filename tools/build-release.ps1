@@ -131,6 +131,36 @@ $sha = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $size = (Get-Item $zipPath).Length
 $url = "https://github.com/$Owner/$Repo/releases/download/$tag/$assetName"
 
+# --- Windows installer (Inno Setup 6) ---
+$installerPath = Join-Path $OutputDir "HoverTranslate-Setup-$Version.exe"
+$installerSha = $null
+$installerSize = 0
+$iscc = $null
+$isccCandidates = @(
+    (Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Inno Setup 6\ISCC.exe"),
+    (Join-Path ([Environment]::GetFolderPath("ProgramFiles")) "Inno Setup 6\ISCC.exe"),
+    (Join-Path $Root "tools\InnoSetup\ISCC.exe")
+)
+foreach ($candidate in $isccCandidates) {
+    if ($candidate -and (Test-Path $candidate)) { $iscc = $candidate; break }
+}
+if (-not $iscc) {
+    $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+    if ($cmd) { $iscc = $cmd.Source }
+}
+if ($iscc) {
+    Write-Host "Building Windows installer..." -ForegroundColor Yellow
+    if (Test-Path $installerPath) { Remove-Item $installerPath -Force }
+    & $iscc "/DAppVersion=$Version" "/DOutputDir=$OutputDir" (Join-Path $Root "installer\HoverTranslate.iss")
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $installerPath)) {
+        throw "Inno Setup compilation failed (exit $LASTEXITCODE)."
+    }
+    $installerSha = (Get-FileHash $installerPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $installerSize = (Get-Item $installerPath).Length
+} else {
+    Write-Warning "Inno Setup (ISCC.exe) was not found; skipping the Windows installer."
+}
+
 $manifest = [ordered]@{
     version = $Version
     tag = $tag
@@ -139,6 +169,12 @@ $manifest = [ordered]@{
     url = $url
     sha256 = $sha
     size = $size
+}
+if ($installerSha) {
+    $manifest["installer"] = "HoverTranslate-Setup-$Version.exe"
+    $manifest["installer_url"] = "https://github.com/$Owner/$Repo/releases/download/$tag/HoverTranslate-Setup-$Version.exe"
+    $manifest["installer_sha256"] = $installerSha
+    $manifest["installer_size"] = $installerSize
 }
 $json = $manifest | ConvertTo-Json -Depth 4
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -150,9 +186,14 @@ Write-Host "=== Build complete ===" -ForegroundColor Green
 Write-Host "EXE      : $outExe"
 Write-Host "ZIP      : $zipPath ($size bytes)"
 Write-Host "SHA256   : $sha"
+if ($installerSha) {
+    Write-Host "SETUP    : $installerPath ($installerSize bytes)"
+    Write-Host "SETUP SHA: $installerSha"
+}
 Write-Host "Manifest : $manifestPath"
 Write-Host "Notes    : $notesPath"
 Write-Host ""
 Write-Host "Assets to upload:"
 Write-Host "  $zipPath"
+if ($installerSha) { Write-Host "  $installerPath" }
 Write-Host "  $manifestPath"
