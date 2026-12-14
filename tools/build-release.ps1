@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDir) { $OutputDir = Join-Path $Root "dist" }
+$OutputDir = [System.IO.Path]::GetFullPath($OutputDir)
 
 if (-not $Version) {
     $Version = (Get-Content (Join-Path $Root "VERSION") -Raw).Trim()
